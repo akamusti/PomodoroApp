@@ -5,6 +5,6 @@ Exec=pomodoro-anime
 Icon=pomodoro-anime
 Terminal=false
 Type=Application
-Categories=Utility;Clock;Office;
+Categories=Utility;Clock;Productivity;
 StartupNotify=true
 Keywords=pomodoro;timer;productivity;focus;clock;anime;

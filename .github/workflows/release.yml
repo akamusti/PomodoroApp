@@ -5,13 +5,6 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
-  workflow_dispatch:
-    inputs:
-      release_tag:
-        description: Existing release tag to build and upload assets for
-        required: true
-        default: v2.0.0
-        type: string
 
 jobs:
   build:
@@ -20,13 +13,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest]
+        os: [ubuntu-latest, windows-latest]
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.release_tag || github.ref }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -45,56 +36,22 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked
 
-      - name: Download linuxdeploy
-        if: runner.os == 'Linux' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
-        run: |
-          curl --fail --location --retry 3 \
-            https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage \
-            --output linuxdeploy-x86_64.AppImage
-          echo 'c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  linuxdeploy-x86_64.AppImage' \
-            | sha256sum --check
-          chmod +x linuxdeploy-x86_64.AppImage
-
-      - name: Build AppImage
-        if: runner.os == 'Linux' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
-        env:
-          LDAI_OUTPUT: pomodoro-anime-x86_64.AppImage
-          LDAI_NO_APPSTREAM: '1'
-          LINUXDEPLOY_OUTPUT_VERSION: ${{ inputs.release_tag || github.ref_name }}
-        run: |
-          cp assets/app-icon-128.png pomodoro-anime.png
-          APPIMAGE_EXTRACT_AND_RUN=1 ./linuxdeploy-x86_64.AppImage \
-            --appdir AppDir \
-            --executable target/release/pomodoro-anime \
-            --desktop-file pomodoro.desktop \
-            --icon-file pomodoro-anime.png \
-            --output appimage
-          test -s "$LDAI_OUTPUT"
-          chmod +x "$LDAI_OUTPUT"
-
       - name: Upload Linux binary
-        if: runner.os == 'Linux' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
+        if: runner.os == 'Linux' && startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v4
         with:
           name: pomodoro-anime-linux-x86_64
           path: target/release/pomodoro-anime
 
-      - name: Upload AppImage
-        if: runner.os == 'Linux' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
-        uses: actions/upload-artifact@v4
-        with:
-          name: pomodoro-anime-appimage-x86_64
-          path: pomodoro-anime-x86_64.AppImage
-
       - name: Upload Windows binary
-        if: runner.os == 'Windows' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
+        if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v4
         with:
           name: pomodoro-anime-windows-x86_64
           path: target/release/pomodoro-anime.exe
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -110,15 +67,9 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "Pomodoro Anime $RELEASE_TAG" \
-              --generate-notes
-          fi
-          gh release upload "$RELEASE_TAG" \
+          gh release create "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" \
-            --clobber \
+            --title "Pomodoro Anime $GITHUB_REF_NAME" \
+            --generate-notes \
             dist/*
