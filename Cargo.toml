@@ -1,0 +1,33 @@
+[package]
+name = "pomodoro-anime"
+version = "2.0.0"
+description = "Anime-style Pomodoro timer built with GPUI"
+authors = ["akamusti"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/akamusti/PomodoroApp"
+edition = "2024"
+rust-version = "1.90"
+
+[dependencies]
+anyhow = "1"
+gpui = "0.2.2"
+image = "0.25"
+notify-rust = "4.19"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+tray-icon = "0.28"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true
+
+# Compatibility patch: xattr 0.2.3 (pulled in by GPUI's HTTP client) references
+# libc::ENOATTR, which newer libc releases no longer export on Linux.
+[patch.crates-io]
+xattr = { path = "vendor/xattr" }

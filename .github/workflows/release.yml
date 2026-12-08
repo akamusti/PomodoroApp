@@ -1,71 +1,74 @@
-name: Release Desktop Binaries (Linux & Windows)
+name: Build and Test
 
 on:
   push:
-    tags:
-      - 'v*'
-  workflow_dispatch:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
 
 jobs:
-  release:
-    permissions:
-      contents: write
+  build:
+    name: Build on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: 'ubuntu-22.04'
-            args: ''
-          - platform: 'windows-latest'
-            args: ''
-    runs-on: ${{ matrix.platform }}
+        os: [ubuntu-latest, windows-latest]
+
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: Install Rust stable
+      - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install Linux build dependencies
-        if: matrix.platform == 'ubuntu-22.04'
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y \
+            libwayland-dev libxkbcommon-x11-dev libfontconfig1-dev \
+            libfreetype6-dev libx11-dev libdbus-1-dev
 
-      - name: Install frontend dependencies
-        run: npm ci
+      - name: Test
+        run: cargo test --locked
 
-      - name: Build Tauri Desktop Application & Release
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Upload Linux binary
+        if: runner.os == 'Linux' && startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
         with:
-          tagName: v__VERSION__
-          releaseName: 'Pomodoro App v__VERSION__'
-          releaseBody: |
-            ## Pomodoro Desktop Release v__VERSION__
+          name: pomodoro-anime-linux-x86_64
+          path: target/release/pomodoro-anime
 
-            ### What's New in v__VERSION__:
-            - **Real Ambient Soundscapes:** Rain, Storm & Thunder, Breezy Wind, Ocean Waves, Fireplace, Forest Birds and Coffee Shop now use hand-picked field recordings bundled as seamless loops (all mixed natively in Rust with zero CPU overhead).
-            - **Endless Noise:** White Noise and Deep Brown Noise stay procedurally generated for artifact-free masking.
-            - **Focus Session Sync:** Option to automatically play ambient sounds only during active focus intervals and auto-pause on breaks.
-            - **Tactile Chronometer UI:** Hardware-inspired matte finish with a 60-tick precision SVG dial and status telemetry.
-            - **Light & Dark Themes:** Warm carbon dark mode and tactile paper light mode (`T` shortcut).
-            - **Cross-Platform Support:** Ready-to-use binaries for both Linux and Windows!
+      - name: Upload Windows binary
+        if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: pomodoro-anime-windows-x86_64
+          path: target/release/pomodoro-anime.exe
 
-            ### Downloads:
-            - **Windows (`.exe`):** `Pomodoro_*_x64-setup.exe` (or standalone MSI installer).
-            - **Linux AppImage:** Universal standalone binary for Fedora, Ubuntu, Arch, Debian, Mint.
-            - **Linux DEB:** Native package for Debian, Ubuntu, Linux Mint.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
-            ### Credits:
-            Ambient recordings are CC0 / CC BY 4.0 licensed. See `src-tauri/assets/ambient/ATTRIBUTION.md` in the repository for full attribution.
-          releaseDraft: false
-          prerelease: false
-          args: ${{ matrix.args }}
+    steps:
+      - name: Download release binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "Pomodoro Anime $GITHUB_REF_NAME" \
+            --generate-notes \
+            dist/*

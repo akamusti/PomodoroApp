@@ -1,14 +1,15 @@
-# Environment & Secret files
+# Environment & secret files
 .env
 .env.*
 !.env.example
 
-# Compiled binaries & artifacts
-pomodoro-bin
+# Compiled binaries & build artifacts
+target/
 *.o
 *.out
+pomodoro-bin
 
-# Python
+# Python helper scripts
 __pycache__/
 *.py[cod]
 *$py.class
@@ -17,16 +18,9 @@ venv/
 ENV/
 env/
 
-# Node / Electron / Web
-node_modules/
-dist/
-dist-electron/
-.next/
-out/
-
-# Rust / Tauri
-target/
-src-tauri/target/
+# Generated screenshots and temporary captures
+*.png.tmp
+*.log
 
 # OS and IDE files
 .DS_Store
