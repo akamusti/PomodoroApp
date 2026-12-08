@@ -55,6 +55,15 @@ cargo run --release
 
 Run the unit tests with `cargo test`.
 
+## AppImage download
+
+Download the x86_64 AppImage from [GitHub Releases](https://github.com/akamusti/PomodoroApp/releases/latest), then run:
+
+```bash
+chmod +x pomodoro-anime-x86_64.AppImage
+./pomodoro-anime-x86_64.AppImage
+```
+
 ## Desktop installation
 
 ```bash
