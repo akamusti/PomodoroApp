@@ -62,11 +62,12 @@ jobs:
           LDAI_NO_APPSTREAM: '1'
           LINUXDEPLOY_OUTPUT_VERSION: ${{ inputs.release_tag || github.ref_name }}
         run: |
+          cp assets/app-icon-128.png pomodoro-anime.png
           APPIMAGE_EXTRACT_AND_RUN=1 ./linuxdeploy-x86_64.AppImage \
             --appdir AppDir \
             --executable target/release/pomodoro-anime \
             --desktop-file pomodoro.desktop \
-            --icon-file assets/app-icon-128.png \
+            --icon-file pomodoro-anime.png \
             --output appimage
           test -s "$LDAI_OUTPUT"
           chmod +x "$LDAI_OUTPUT"
