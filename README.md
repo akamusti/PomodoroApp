@@ -80,12 +80,6 @@ sudo update-desktop-database
 - `vendor/xattr` — one-line compatibility patch for a transitive GPUI dependency
   (`libc::ENOATTR` was removed in recent `libc` releases).
 
-## Legacy components
-
-`cli/` and `kde-plasmoid/` remain as optional standalone helpers from earlier
-releases; the desktop application itself is now the GPUI binary described
-above.
-
 ## License
 
 See [LICENSE](LICENSE).
