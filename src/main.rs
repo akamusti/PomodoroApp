@@ -26,11 +26,12 @@ fn main() {
             let view_minimize_to_tray = Arc::clone(&minimize_to_tray);
             let tray = Tray::new();
             let tray_available = tray.is_available();
-            let bounds = Bounds::centered(None, size(px(500.0), px(600.0)), cx);
+            let bounds = Bounds::centered(None, size(px(520.0), px(640.0)), cx);
             let window = cx
                 .open_window(
                     WindowOptions {
                         window_bounds: Some(WindowBounds::Windowed(bounds)),
+                        window_min_size: Some(size(px(520.0), px(640.0))),
                         titlebar: Some(TitlebarOptions {
                             title: Some("Pomodoro — Anime Focus".into()),
                             ..Default::default()

@@ -23,6 +23,10 @@ use crate::{
 
 actions!(pomodoro, [ToggleTimer, ResetTimer, SkipPhase, ToggleTheme]);
 
+/// One icon size everywhere keeps the controls visually consistent.
+const ICON_BUTTON_SIZE: f32 = 36.0;
+const ICON_SIZE: f32 = 16.0;
+
 pub fn key_bindings() -> Vec<KeyBinding> {
     vec![
         KeyBinding::new("space", ToggleTimer, Some("Pomodoro")),
@@ -256,11 +260,14 @@ impl PomodoroView {
         let active = self.engine.mode == mode;
         div()
             .id(("mode", mode as usize))
+            .h(px(32.0))
             .px_4()
-            .py_1()
-            .rounded_full()
+            .rounded_lg()
+            .flex()
+            .items_center()
+            .justify_center()
             .cursor_pointer()
-            .text_xs()
+            .text_sm()
             .font_weight(FontWeight::SEMIBOLD)
             .bg(if active {
                 theme.accent
@@ -268,7 +275,7 @@ impl PomodoroView {
                 theme.surface_alt
             })
             .text_color(if active {
-                gpui::rgb(0xffffff).into()
+                theme.on_accent
             } else {
                 theme.muted
             })
@@ -276,7 +283,7 @@ impl PomodoroView {
             .border_color(if active {
                 theme.accent
             } else {
-                theme.accent_soft
+                theme.border
             })
             .hover(|style| style.opacity(0.85))
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -291,39 +298,42 @@ impl PomodoroView {
         &self,
         id: impl Into<ElementId>,
         path: &'static str,
+        theme: Theme,
         color: Hsla,
-        size: f32,
         on_click: impl Fn(&mut Self, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         div()
             .id(id)
-            .size(px(36.0))
-            .rounded_xl()
+            .size(px(ICON_BUTTON_SIZE))
+            .rounded_lg()
             .flex()
             .items_center()
             .justify_center()
             .cursor_pointer()
-            .bg(theme_tint(0.08))
-            .hover(|style| style.bg(theme_tint(0.16)))
+            .bg(theme.surface_alt)
+            .border_1()
+            .border_color(theme.border)
+            .hover(|style| style.bg(theme.accent_soft))
             .active(|style| style.opacity(0.7))
             .on_click(cx.listener(move |this, _, _, cx| on_click(this, cx)))
-            .child(svg().path(path).size(px(size)).text_color(color))
+            .child(svg().path(path).size(px(ICON_SIZE)).text_color(color))
     }
 
     fn dial(&self, theme: Theme) -> impl IntoElement {
         let percent = (self.engine.progress() * 100.0) as u32;
-        let ring = format!(
-            "ring/{}/{}/{}.svg",
-            theme.accent_hex, theme.track_hex, percent
+        let track = format!("ring-track/{}.svg", theme.track_hex);
+        let progress = format!(
+            "ring-progress/{}/{}/{}.svg",
+            theme.accent_hex, theme.ring_end_hex, percent
         );
         let (label, hint) = match (self.engine.running, self.engine.mode) {
-            (true, Mode::Focus) => ("FOCUS", "in the zone ✿"),
-            (true, Mode::ShortBreak) => ("SHORT BREAK", "take a breath"),
-            (true, Mode::LongBreak) => ("LONG BREAK", "rest a little"),
-            (false, Mode::Focus) => ("FOCUS", "ready when you are"),
-            (false, Mode::ShortBreak) => ("SHORT BREAK", "ready when you are"),
-            (false, Mode::LongBreak) => ("LONG BREAK", "ready when you are"),
+            (true, Mode::Focus) => ("FOCUS · 集中", "in session · eyes on the work"),
+            (true, Mode::ShortBreak) => ("SHORT BREAK · 休憩", "look away · stretch"),
+            (true, Mode::LongBreak) => ("LONG BREAK · 長休憩", "lights down · step away"),
+            (false, Mode::Focus) => ("FOCUS · 集中", "ready when you are"),
+            (false, Mode::ShortBreak) => ("SHORT BREAK · 休憩", "ready when you are"),
+            (false, Mode::LongBreak) => ("LONG BREAK · 長休憩", "ready when you are"),
         };
 
         div()
@@ -334,23 +344,20 @@ impl PomodoroView {
             .items_center()
             .justify_center()
             .child(
-                div()
-                    .absolute()
-                    .left(px(8.0))
-                    .bottom(px(6.0))
-                    .child(img("character-left.png").w(px(82.0)).h(px(123.0))),
+                div().absolute().child(
+                    svg()
+                        .path(track)
+                        .size(px(240.0))
+                        .text_color(theme.track()),
+                ),
             )
             .child(
-                div()
-                    .absolute()
-                    .right(px(8.0))
-                    .bottom(px(6.0))
-                    .child(img("character-right.png").w(px(82.0)).h(px(123.0))),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .child(svg().path(ring).size(px(246.0)).text_color(theme.accent)),
+                div().absolute().child(
+                    svg()
+                        .path(progress)
+                        .size(px(240.0))
+                        .text_color(theme.accent),
+                ),
             )
             .child(
                 div()
@@ -358,7 +365,6 @@ impl PomodoroView {
                     .flex_col()
                     .items_center()
                     .gap_1()
-                    .mt_2()
                     .child(
                         div()
                             .text_xs()
@@ -368,7 +374,9 @@ impl PomodoroView {
                     )
                     .child(
                         div()
-                            .text_size(px(56.0))
+                            .font_family("JetBrains Mono")
+                            .text_size(px(48.0))
+                            .line_height(px(52.0))
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.text)
                             .child(self.engine.clock()),
@@ -390,7 +398,7 @@ impl PomodoroView {
             .id("primary-toggle")
             .h(px(46.0))
             .flex_1()
-            .rounded_full()
+            .rounded_xl()
             .flex()
             .items_center()
             .justify_center()
@@ -399,9 +407,9 @@ impl PomodoroView {
             .bg(linear_gradient(
                 135.,
                 linear_color_stop(theme.accent, 0.),
-                linear_color_stop(theme.accent.alpha(0.78), 1.),
+                linear_color_stop(theme.accent.alpha(0.82), 1.),
             ))
-            .text_color(gpui::rgb(0xffffff))
+            .text_color(theme.on_accent)
             .font_weight(FontWeight::BOLD)
             .text_size(px(15.0))
             .shadow_sm()
@@ -419,15 +427,22 @@ impl PomodoroView {
                     } else {
                         "icon/play.svg"
                     })
-                    .size(px(16.0))
-                    .text_color(gpui::rgb(0xffffff)),
+                    .size(px(ICON_SIZE))
+                    .text_color(theme.on_accent),
             )
             .child(label)
     }
 
     fn timer_card(&self, theme: Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let cycles = self.settings.timer.cycles_before_long_break as usize;
-        let completed = self.engine.completed_focus % cycles;
+        let in_cycle = self.engine.completed_focus % cycles;
+        // Right after the final focus of a cycle, show a full set until the
+        // long break is over instead of flashing four empty dots.
+        let completed = if in_cycle == 0 && self.engine.completed_focus > 0 {
+            cycles
+        } else {
+            in_cycle
+        };
         let dots = (0..cycles)
             .map(|index| {
                 div()
@@ -444,8 +459,8 @@ impl PomodoroView {
 
         div()
             .w_full()
-            .h(px(420.0))
-            .rounded_3xl()
+            .flex_1()
+            .rounded_2xl()
             .p_4()
             .bg(theme.surface)
             .border_1()
@@ -454,6 +469,7 @@ impl PomodoroView {
             .flex()
             .flex_col()
             .items_center()
+            .justify_center()
             .gap_2()
             .child(self.dial(theme))
             .child(div().flex().gap_2().children(dots))
@@ -467,8 +483,8 @@ impl PomodoroView {
                     .child(self.icon_button(
                         "reset",
                         "icon/reset.svg",
+                        theme,
                         theme.muted,
-                        18.0,
                         |this, cx| {
                             this.engine.reset();
                             cx.notify();
@@ -479,8 +495,8 @@ impl PomodoroView {
                     .child(self.icon_button(
                         "skip",
                         "icon/skip.svg",
+                        theme,
                         theme.muted,
-                        18.0,
                         |this, cx| {
                             let event = this.engine.skip();
                             this.handle_event(event, cx);
@@ -513,14 +529,14 @@ impl PomodoroView {
                     .child(self.icon_button(
                         ("minus", field as usize),
                         "icon/minus.svg",
+                        theme,
                         theme.muted,
-                        13.0,
                         move |this, cx| this.adjust(field, -1, cx),
                         cx,
                     ))
                     .child(
                         div()
-                            .w(px(62.0))
+                            .w(px(72.0))
                             .text_center()
                             .text_sm()
                             .font_weight(FontWeight::BOLD)
@@ -530,8 +546,8 @@ impl PomodoroView {
                     .child(self.icon_button(
                         ("plus", field as usize),
                         "icon/plus.svg",
+                        theme,
                         theme.muted,
-                        13.0,
                         move |this, cx| this.adjust(field, 1, cx),
                         cx,
                     )),
@@ -550,9 +566,11 @@ impl PomodoroView {
         div()
             .id(id)
             .flex_1()
-            .py_2()
-            .rounded_xl()
-            .text_center()
+            .h(px(34.0))
+            .rounded_lg()
+            .flex()
+            .items_center()
+            .justify_center()
             .text_xs()
             .font_weight(FontWeight::SEMIBOLD)
             .cursor_pointer()
@@ -564,9 +582,9 @@ impl PomodoroView {
             .text_color(if active { theme.accent } else { theme.muted })
             .border_1()
             .border_color(if active {
-                theme.accent.alpha(0.4)
+                theme.accent.alpha(0.45)
             } else {
-                theme.accent_soft
+                theme.border
             })
             .hover(|style| style.opacity(0.85))
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_flag(flag, cx)))
@@ -577,9 +595,9 @@ impl PomodoroView {
         let timer = &self.settings.timer;
         div()
             .w_full()
-            .h(px(420.0))
-            .rounded_3xl()
-            .p_5()
+            .flex_1()
+            .rounded_2xl()
+            .p_4()
             .bg(theme.surface)
             .border_1()
             .border_color(theme.border)
@@ -589,10 +607,18 @@ impl PomodoroView {
             .gap_1()
             .child(
                 div()
-                    .text_sm()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(theme.accent)
-                    .child("Timer settings"),
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .mb_1()
+                    .child(
+                        div()
+                            .text_sm()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(theme.accent)
+                            .child("Timer settings"),
+                    )
+                    .child(div().h(px(2.0)).w(px(32.0)).rounded_full().bg(theme.accent)),
             )
             .child(self.setting_row(
                 "Focus",
@@ -659,7 +685,7 @@ impl PomodoroView {
                     ))
                     .child(self.flag_pill(
                         "tray",
-                        "Minimize to tray",
+                        "Tray mode",
                         self.settings.minimize_to_tray,
                         theme,
                         Flag::Tray,
@@ -669,12 +695,13 @@ impl PomodoroView {
             .into_any_element()
     }
 
-    fn background_petal(&self, index: usize) -> impl IntoElement {
+    fn background_petal(&self, index: usize, theme: Theme) -> impl IntoElement {
+        // Kept inside the 520x640 window so no petal is clipped away entirely.
         let (x, y, size, opacity) = match index % 4 {
-            0 => (26.0, 92.0, 16.0, 0.55),
-            1 => (460.0, 180.0, 12.0, 0.45),
-            2 => (38.0, 560.0, 12.0, 0.4),
-            _ => (450.0, 610.0, 18.0, 0.5),
+            0 => (24.0, 104.0, 14.0, 0.42),
+            1 => (468.0, 176.0, 10.0, 0.36),
+            2 => (32.0, 536.0, 11.0, 0.34),
+            _ => (464.0, 560.0, 15.0, 0.4),
         };
         div()
             .absolute()
@@ -685,15 +712,9 @@ impl PomodoroView {
                 svg()
                     .path("petal.svg")
                     .size(px(size))
-                    .text_color(gpui::rgb(0xffb3c1)),
+                    .text_color(theme.accent_soft),
             )
     }
-}
-
-fn theme_tint(alpha: f32) -> Hsla {
-    let mut color: Hsla = gpui::rgb(0xffffff).into();
-    color.a = alpha;
-    color
 }
 
 fn change(value: u64, delta: i64) -> u64 {
@@ -708,7 +729,7 @@ impl Render for PomodoroView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::new(self.settings.dark_mode, self.engine.mode);
         let petals = (0..4)
-            .map(|index| self.background_petal(index).into_any_element())
+            .map(|index| self.background_petal(index, theme).into_any_element())
             .collect::<Vec<_>>();
 
         div()
@@ -730,6 +751,14 @@ impl Render for PomodoroView {
                     .absolute()
                     .size_full()
                     .overflow_hidden()
+                    .opacity(0.55)
+                    .child(img(format!("pattern/{}.svg", theme.pattern_hex)).size_full()),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .overflow_hidden()
                     .children(petals),
             )
             .child(
@@ -746,7 +775,7 @@ impl Render for PomodoroView {
                             .flex()
                             .items_center()
                             .justify_between()
-                            .h(px(30.0))
+                            .h(px(36.0))
                             .child(
                                 div()
                                     .flex()
@@ -777,8 +806,12 @@ impl Render for PomodoroView {
                                         } else {
                                             "icon/sound-off.svg"
                                         },
-                                        theme.muted,
-                                        14.0,
+                                        theme,
+                                        if self.settings.sound_enabled {
+                                            theme.accent
+                                        } else {
+                                            theme.muted
+                                        },
                                         |this, cx| this.toggle_flag(Flag::Sound, cx),
                                         cx,
                                     ))
@@ -789,16 +822,24 @@ impl Render for PomodoroView {
                                         } else {
                                             "icon/sun.svg"
                                         },
-                                        theme.muted,
-                                        14.0,
+                                        theme,
+                                        if self.settings.dark_mode {
+                                            theme.accent
+                                        } else {
+                                            theme.muted
+                                        },
                                         |this, cx| this.toggle_flag(Flag::DarkMode, cx),
                                         cx,
                                     ))
                                     .child(self.icon_button(
                                         "settings-toggle",
                                         "icon/settings.svg",
-                                        theme.muted,
-                                        14.0,
+                                        theme,
+                                        if self.show_settings {
+                                            theme.accent
+                                        } else {
+                                            theme.muted
+                                        },
                                         |this, cx| {
                                             this.show_settings = !this.show_settings;
                                             cx.notify();
@@ -827,7 +868,11 @@ impl Render for PomodoroView {
                             .text_center()
                             .text_xs()
                             .text_color(theme.muted)
-                            .child("small steps, big focus ✿"),
+                            .child(format!(
+                                "{} focus · {} break · repeat",
+                                self.settings.timer.focus_minutes,
+                                self.settings.timer.short_break_minutes
+                            )),
                     ),
             )
     }

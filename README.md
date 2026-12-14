@@ -2,14 +2,14 @@
 
 A distraction-free Pomodoro timer for Linux, rewritten from scratch with
 [GPUI](https://gpui.rs/) (Zed's GPU-accelerated Rust UI framework). The
-interface is an anime-inspired pastel scene with a chibi mascot, sakura
-petals, soft gradients, a circular progress dial and light/dark themes.
+interface is an "inked twilight" anime scene: paper-and-indigo backgrounds,
+manga halftone texture, a circular progress dial and light/dark themes.
 
 ## Features
 
 - **GPUI native rendering** — no browser engine, no web view, just Rust.
-- **Anime UI** — chibi mascot, floating sakura petals, sparkles, Comfortaa
-  rounded typography, sakura / sky / lavender accent colors per phase.
+- **Anime UI** — inked petals and manga halftone, JetBrains Mono digits
+  against Comfortaa labels, vermilion / teal / violet jewel accents per phase.
 - **Classic Pomodoro flow** — focus, short break and long break; configurable
   durations and cycle count; optional auto-start of the next phase.
 - **System tray (AppIndicator / KSNI)** — Start/Pause, Skip, Reset, Show and

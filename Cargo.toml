@@ -1,6 +1,6 @@
 [package]
 name = "pomodoro-anime"
-version = "2.0.0"
+version = "2.1.0"
 description = "Anime-style Pomodoro timer built with GPUI"
 authors = ["akamusti"]
 license = "GPL-3.0-or-later"
